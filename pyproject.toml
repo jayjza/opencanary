@@ -58,9 +58,14 @@ Homepage = "http://www.thinkst.com/"
 Documentation = "https://github.com/thinkst/opencanary#readme"
 "Source Code" = "https://github.com/thinkst/opencanary"
 
+[project.scripts]
+opencanary = "opencanary.cli:main"
+
 [tool.setuptools]
 include-package-data = true
-script-files = ["bin/opencanaryd", "bin/opencanary.tac"]
+
+[tool.setuptools.package-data]
+opencanary = ["opencanary.tac"]
 
 [tool.setuptools.dynamic]
 version = { attr = "opencanary.__version__" }

@@ -156,7 +156,7 @@ def logMsg(msg):
     logger.log(data, retry=False)
 
 
-application = service.Application("opencanaryd")
+application = service.Application("opencanary")
 
 # List of modules to start
 start_modules = []
