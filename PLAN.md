@@ -22,7 +22,7 @@ Rules for execution:
 - [ ] Move `--stop` and `--restart` PID management into Python or remove those commands if they are no longer justified.
 - [ ] Remove `python3 -c` calls from the old `bin/opencanaryd` wrapper.
 - [ ] Remove the custom `sudo()` shell function from the old `bin/opencanaryd` wrapper.
-- [ ] Replace remaining `pkg_resources.resource_filename` usage with `importlib.resources`.
+- [x] Replace remaining `pkg_resources.resource_filename` usage with `importlib.resources`.
 - [ ] Update source-install documentation to stop using `setup.py sdist`.
 - [ ] Align Python version classifiers with `requires-python`.
 
