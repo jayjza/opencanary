@@ -16,15 +16,15 @@ Rules for execution:
 ## Phase 1: Packaging And CLI
 
 - [x] Replace `tool.setuptools.script-files` with `project.scripts` entry points in `pyproject.toml`.
-- [ ] Move `opencanary --version` logic from the Bash wrapper into Python.
-- [ ] Move `--copyconfig` logic from the Bash wrapper into Python.
-- [ ] Move `--start` and `--dev` argument parsing into a Python CLI module.
-- [ ] Move `--stop` and `--restart` PID management into Python or remove those commands if they are no longer justified.
-- [ ] Remove `python3 -c` calls from the old `bin/opencanaryd` wrapper.
-- [ ] Remove the custom `sudo()` shell function from the old `bin/opencanaryd` wrapper.
+- [x] Move `opencanary --version` logic from the Bash wrapper into Python.
+- [x] Move `--copyconfig` logic from the Bash wrapper into Python.
+- [x] Move `--start` and `--dev` argument parsing into a Python CLI module.
+- [x] Move `--stop` and `--restart` PID management into Python or remove those commands if they are no longer justified.
+- [x] Remove `python3 -c` calls from the old `bin/opencanaryd` wrapper.
+- [x] Remove the custom `sudo()` shell function from the old `bin/opencanaryd` wrapper.
 - [x] Replace remaining `pkg_resources.resource_filename` usage with `importlib.resources`.
-- [ ] Update source-install documentation to stop using `setup.py sdist`.
-- [ ] Align Python version classifiers with `requires-python`.
+- [x] Update source-install documentation to stop using `setup.py sdist`.
+- [x] Align Python version classifiers with `requires-python`.
 
 ## Phase 2: Config Loading And Validation
 

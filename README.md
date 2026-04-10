@@ -140,14 +140,8 @@ To install from source, instead of running pip do the following:
 ```
 $ git clone https://github.com/thinkst/opencanary
 $ cd opencanary
-$ python setup.py sdist
-$ cd dist
-$ pip install opencanary-<version>.tar.gz
-```
-
-With `uv` installed, you can replace the final install step with:
-```
-$ uv pip install opencanary-<version>.tar.gz
+$ uv build
+$ uv pip install dist/opencanary-<version>.tar.gz
 ```
 
 ### Use via pkgx
