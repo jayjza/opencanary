@@ -1,13 +1,14 @@
 import os
 import shutil
 import signal
-import subprocess
 import sys
 from importlib.resources import as_file, files
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from twisted.python import usage
+from twisted.scripts._twistd_unix import ServerOptions, UnixApplicationRunner
 
 from opencanary import __version__
 
@@ -21,16 +22,21 @@ def _resource_path(name: str):
     return as_file(files("opencanary").joinpath(name))
 
 
-def _python_twistd_command() -> list[str]:
-    return [sys.executable, "-m", "twisted.scripts.twistd"]
+def _run_twistd(options: list[str]) -> int:
+    config = ServerOptions()
+    try:
+        config.parseOptions(options)
+    except usage.error as exc:
+        print(exc, file=sys.stderr)
+        return 1
 
+    try:
+        UnixApplicationRunner(config).run()
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else 1
 
-def _run_command(argv: list[str], require_root: bool = False) -> int:
-    if require_root and os.geteuid() != 0:
-        argv = ["sudo", "-E", *argv]
-
-    completed = subprocess.run(argv, check=False)
-    return completed.returncode
+    return 0
 
 
 def _read_pid() -> int:
@@ -59,22 +65,13 @@ def _twistd_flags(uid: str | None, gid: str | None) -> list[str]:
 def _start(uid: str | None, gid: str | None, nodaemon: bool) -> int:
     _warn_drop_privileges(uid, gid)
     with _resource_path("opencanary.tac") as tac_path:
-        command = _python_twistd_command()
+        options = ["--python", str(tac_path), "--pidfile", str(PIDFILE)]
         if nodaemon:
-            command.extend(["-noy", str(tac_path), "--pidfile", str(PIDFILE)])
+            options.insert(0, "--nodaemon")
         else:
-            command.extend(
-                [
-                    "-y",
-                    str(tac_path),
-                    "--pidfile",
-                    str(PIDFILE),
-                    "--syslog",
-                    "--prefix=opencanary",
-                ]
-            )
-        command.extend(_twistd_flags(uid, gid))
-        return _run_command(command, require_root=True)
+            options.extend(["--syslog", "--prefix=opencanary"])
+        options.extend(_twistd_flags(uid, gid))
+        return _run_twistd(options)
 
 
 def _copyconfig() -> int:
@@ -85,17 +82,16 @@ def _copyconfig() -> int:
         )
         return 1
 
+    if os.geteuid() != 0:
+        print(
+            "Writing /etc/opencanaryd/opencanary.conf requires root. Run `sudo opencanary --copyconfig`.",
+            file=sys.stderr,
+        )
+        return 1
+
     with _resource_path("data/settings.json") as default_config:
-        if os.geteuid() != 0:
-            mkdir_command = ["sudo", "-E", "mkdir", "-p", str(CONFIG_DIR)]
-            copy_command = ["sudo", "-E", "cp", str(default_config), str(destination)]
-            if subprocess.run(mkdir_command, check=False).returncode != 0:
-                return 1
-            if subprocess.run(copy_command, check=False).returncode != 0:
-                return 1
-        else:
-            CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-            shutil.copy(default_config, destination)
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        shutil.copy(default_config, destination)
 
     print("[*] A sample config file is ready /etc/opencanaryd/opencanary.conf\n")
     print('[*] Edit your configuration, then launch with "opencanary --start"')
@@ -113,10 +109,8 @@ def _usermodule() -> int:
 
         shutil.copy(usermod_config, current_config)
 
-    command = _python_twistd_command()
     with _resource_path("opencanary.tac") as tac_path:
-        command.extend(["-noy", str(tac_path)])
-        return _run_command(command, require_root=True)
+        return _run_twistd(["--nodaemon", "--python", str(tac_path)])
 
 
 def _stop() -> int:
@@ -126,10 +120,14 @@ def _stop() -> int:
         print(f"PID file not found: {PIDFILE}", file=sys.stderr)
         return 1
 
-    if os.geteuid() != 0:
-        return _run_command(["kill", str(pid)], require_root=True)
-
-    os.kill(pid, signal.SIGTERM)
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except PermissionError:
+        print(
+            f"Stopping process {pid} requires sufficient permissions. Run `sudo opencanary --stop` if needed.",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
